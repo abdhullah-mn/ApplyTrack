@@ -15,7 +15,7 @@ public class AuthController {
     @PostMapping("/auth/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) { return auth.login(request); }
     @GetMapping("/users/me")
-    public UserResponse me(Authentication authentication) { return auth.currentUser(authentication.getName()); }
+    public UserResponse me(Authentication authentication) { return auth.currentUser(authentication); }
 }
 
 //handle user registration, login, and retrieving the currently logged-in user's details.

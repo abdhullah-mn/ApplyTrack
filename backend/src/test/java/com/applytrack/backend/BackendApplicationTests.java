@@ -2,10 +2,18 @@ package com.applytrack.backend;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import java.time.Instant;
+import java.util.Date;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,6 +23,9 @@ class BackendApplicationTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Value("${app.jwt.secret}")
+	private String jwtSecret;
 
 	@Test
 	void healthEndpointReturnsUp() throws Exception {
@@ -58,6 +69,30 @@ class BackendApplicationTests {
 	}
 
 	@Test void privateProfileRequiresToken() throws Exception {
-		mockMvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/users/me"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.status").value(401))
+			.andExpect(jsonPath("$.error").value("Authentication required"));
+	}
+
+	@Test void malformedAndExpiredTokensAreRejectedWithJsonErrors() throws Exception {
+		mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer not-a-jwt"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.error").value("Authentication required"));
+
+		var now = Instant.now();
+		var key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
+		String expiredToken = Jwts.builder()
+			.subject("expired@example.com")
+			.issuedAt(Date.from(now.minusSeconds(120)))
+			.expiration(Date.from(now.minusSeconds(60)))
+			.signWith(key)
+			.compact();
+		mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + expiredToken))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.status").value(401))
+			.andExpect(jsonPath("$.error").value("Authentication required"));
 	}
 }
