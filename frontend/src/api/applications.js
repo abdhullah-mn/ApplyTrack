@@ -5,6 +5,11 @@ export async function listApplications() {
   return data
 }
 
+export async function getApplication(id) {
+  const { data } = await apiClient.get(`/api/applications/${id}`)
+  return data
+}
+
 export async function createApplication(application) {
   const { data } = await apiClient.post('/api/applications', application)
   return data

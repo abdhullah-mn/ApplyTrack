@@ -35,14 +35,19 @@ npm run dev
 
 Open the Vite URL (normally `http://localhost:5173`). Use **Create account** to register and sign in. The access token stays in browser memory, so refreshing or closing the page signs you out; this avoids persisting a bearer token in local storage. To use another API URL, set `VITE_API_BASE_URL` in `frontend/.env.local`.
 
-Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, and protected `GET /api/users/me`. Protected application endpoints are `GET/POST /api/applications`, `GET/PUT/DELETE /api/applications/{id}`. Each application is scoped to the signed-in user; valid statuses are `APPLIED`, `INTERVIEW`, `OFFER`, and `REJECTED`. `/api/health` remains public. The API allows the configured `FRONTEND_ORIGIN` (default `http://localhost:5173`).
+Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, and protected `GET /api/users/me`. Protected application endpoints are `GET/POST /api/applications`, `GET/PUT/DELETE /api/applications/{id}`. Each application is scoped to the signed-in user. The application workspace includes a detailed create form and a dedicated view/edit page at `/applications/:id`.
 
-Run backend tests with `mvn clean test` from `backend/`, and build the frontend with `npm run build` from `frontend/`.
+Applications require `companyName` and `jobTitle`; `status` defaults to `APPLIED`. Job URL, description, location, employment type, work arrangement, salary range, applied date, application deadline, and personal notes are optional. Valid statuses are `APPLIED`, `INTERVIEW`, `OFFER`, and `REJECTED`; employment types are `INTERNSHIP`, `FULL_TIME`, `PART_TIME`, `CONTRACT`, and `FREELANCE`; work arrangements are `REMOTE`, `HYBRID`, and `ON_SITE`. Dates use `YYYY-MM-DD`.
+
+`/api/health` remains public. The API allows the configured `FRONTEND_ORIGIN` (default `http://localhost:5173`).
+
+Run backend tests with `mvn clean test` from `backend/`. From `frontend/`, run component tests with `npm test` and create a production build with `npm run build`.
 
 ## Build
 
 ```powershell
 mvn -f backend/pom.xml test
 cd frontend
+npm test
 npm run build
 ```

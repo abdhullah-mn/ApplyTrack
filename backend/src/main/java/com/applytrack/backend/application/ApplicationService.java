@@ -24,7 +24,10 @@ public class ApplicationService {
         User owner = currentUser.requireUser(authentication);
         ApplicationStatus status = request.status() == null ? ApplicationStatus.APPLIED : request.status();
         return ApplicationResponse.from(applications.save(new JobApplication(owner, request.companyName().trim(),
-                request.jobTitle().trim(), status)));
+                request.jobTitle().trim(), status, normalize(request.jobUrl()), normalize(request.jobDescription()),
+                normalize(request.location()), request.employmentType(), request.workArrangement(),
+                normalize(request.salaryRange()), request.appliedDate(), request.applicationDeadline(),
+                normalize(request.personalNotes()))));
     }
 
     @Transactional(readOnly = true)
@@ -43,7 +46,10 @@ public class ApplicationService {
     public ApplicationResponse update(Authentication authentication, Long id, ApplicationRequest request) {
         JobApplication application = findOwned(authentication, id);
         ApplicationStatus status = request.status() == null ? application.getStatus() : request.status();
-        application.update(request.companyName().trim(), request.jobTitle().trim(), status);
+        application.update(request.companyName().trim(), request.jobTitle().trim(), status,
+                normalize(request.jobUrl()), normalize(request.jobDescription()), normalize(request.location()),
+                request.employmentType(), request.workArrangement(), normalize(request.salaryRange()),
+                request.appliedDate(), request.applicationDeadline(), normalize(request.personalNotes()));
         return ApplicationResponse.from(application);
     }
 
@@ -56,5 +62,11 @@ public class ApplicationService {
         User owner = currentUser.requireUser(authentication);
         return applications.findByIdAndUserId(id, owner.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
+    }
+
+    private String normalize(String value) {
+        if (value == null) return null;
+        String normalized = value.trim();
+        return normalized.isEmpty() ? null : normalized;
     }
 }
