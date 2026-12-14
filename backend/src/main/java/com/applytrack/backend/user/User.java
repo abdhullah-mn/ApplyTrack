@@ -1,7 +1,10 @@
 package com.applytrack.backend.user;
 
+import com.applytrack.backend.application.JobApplication;
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uk_users_email", columnNames = "email"))
@@ -16,6 +19,9 @@ public class User {
     private String passwordHash;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<JobApplication> applications = new ArrayList<>();
 
     protected User() { }
     public User(String name, String email, String passwordHash) {

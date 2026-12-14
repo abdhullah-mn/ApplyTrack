@@ -1,0 +1,20 @@
+import apiClient from './client'
+
+export async function listApplications() {
+  const { data } = await apiClient.get('/api/applications')
+  return data
+}
+
+export async function createApplication(application) {
+  const { data } = await apiClient.post('/api/applications', application)
+  return data
+}
+
+export async function updateApplication(id, application) {
+  const { data } = await apiClient.put(`/api/applications/${id}`, application)
+  return data
+}
+
+export async function deleteApplication(id) {
+  await apiClient.delete(`/api/applications/${id}`)
+}
