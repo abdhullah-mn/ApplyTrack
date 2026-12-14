@@ -1,7 +1,7 @@
 import apiClient from './client'
 
-export async function listApplications() {
-  const { data } = await apiClient.get('/api/applications')
+export async function listApplications(params = {}, { signal } = {}) {
+  const { data } = await apiClient.get('/api/applications', { params, signal })
   return data
 }
 

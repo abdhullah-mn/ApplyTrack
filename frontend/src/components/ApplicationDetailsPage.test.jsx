@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteApplication, getApplication, listApplications, updateApplication } from '../api/applications'
 import ApplicationDetailsPage from './ApplicationDetailsPage'
@@ -38,12 +38,18 @@ const completeApplication = {
   updatedAt: '2026-12-14T09:00:00Z',
 }
 
+function LocationDisplay() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname}{location.search}</output>
+}
+
 function renderDetails(entry = '/applications/7') {
   return render(<MemoryRouter initialEntries={[entry]}>
     <Routes>
       <Route path="/applications/:id" element={<ApplicationDetailsPage />} />
       <Route path="/applications" element={<p>Applications list</p>} />
     </Routes>
+    <LocationDisplay />
   </MemoryRouter>)
 }
 
@@ -77,12 +83,12 @@ describe('ApplicationDetailsPage', () => {
     renderList()
 
     expect(await screen.findByRole('heading', { name: 'Platform Engineer' })).toBeTruthy()
-    const list = screen.getByRole('heading', { name: 'Your applications' }).closest('section')
-    expect(within(list).getByText('Colombo, Sri Lanka')).toBeTruthy()
-    expect(within(list).getByText('Full Time')).toBeTruthy()
-    expect(within(list).getByText('Hybrid')).toBeTruthy()
-    expect(within(list).getByRole('heading', { name: 'Legacy Role' })).toBeTruthy()
-    expect(within(list).queryByText('Not specified')).toBeNull()
+    const cards = screen.getByRole('list')
+    expect(within(cards).getByText('Colombo, Sri Lanka')).toBeTruthy()
+    expect(within(cards).getByText('Full Time')).toBeTruthy()
+    expect(within(cards).getByText('Hybrid')).toBeTruthy()
+    expect(within(cards).getByRole('heading', { name: 'Legacy Role' })).toBeTruthy()
+    expect(within(cards).queryByText('Not specified')).toBeNull()
   })
 
   it('renders complete details and a safe external job link', async () => {
@@ -123,9 +129,11 @@ describe('ApplicationDetailsPage', () => {
   it('prepopulates edit mode and sends null for cleared optional fields', async () => {
     const user = userEvent.setup()
     updateApplication.mockResolvedValue({ ...completeApplication, location: null, jobUrl: null })
-    renderDetails('/applications/7?edit=true')
+    renderDetails('/applications/7?search=engineer&status=INTERVIEW&edit=true')
 
     expect(await screen.findByRole('heading', { name: 'Edit application' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Back to applications' }).getAttribute('href'))
+      .toBe('/applications?search=engineer&status=INTERVIEW')
     expect(screen.getByLabelText('Company name').value).toBe('Acme')
     await user.clear(screen.getByLabelText('Location'))
     await user.clear(screen.getByLabelText('Job URL'))
@@ -138,19 +146,23 @@ describe('ApplicationDetailsPage', () => {
       employmentType: 'FULL_TIME',
     })))
     expect(await screen.findByText('Application updated.')).toBeTruthy()
+    expect(screen.getByTestId('location').textContent)
+      .toBe('/applications/7?search=engineer&status=INTERVIEW')
   })
 
   it('deletes after confirmation and returns to the list', async () => {
     const user = userEvent.setup()
     deleteApplication.mockResolvedValue()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    renderDetails()
+    renderDetails('/applications/7?workArrangement=REMOTE&sort=company')
 
     await screen.findByRole('heading', { name: 'Platform Engineer' })
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(deleteApplication).toHaveBeenCalledWith('7'))
     expect(await screen.findByText('Applications list')).toBeTruthy()
+    expect(screen.getByTestId('location').textContent)
+      .toBe('/applications?workArrangement=REMOTE&sort=company')
   })
 
   it('shows a not-found error', async () => {

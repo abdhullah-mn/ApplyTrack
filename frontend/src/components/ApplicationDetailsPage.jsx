@@ -26,6 +26,14 @@ export default function ApplicationDetailsPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const listSearchParams = new URLSearchParams(searchParams)
+  listSearchParams.delete('edit')
+  const listQuery = listSearchParams.toString()
+  const listPath = `/applications${listQuery ? `?${listQuery}` : ''}`
+  const detailsPath = `/applications/${id}${listQuery ? `?${listQuery}` : ''}`
+  const editSearchParams = new URLSearchParams(listSearchParams)
+  editSearchParams.set('edit', 'true')
+  const editPath = `/applications/${id}?${editSearchParams.toString()}`
   const { logout } = useAuth()
   const [application, setApplication] = useState(null)
   const [editing, setEditing] = useState(() => searchParams.get('edit') === 'true')
@@ -59,7 +67,7 @@ export default function ApplicationDetailsPage() {
       setApplication(updated)
       setEditing(false)
       setNotice('Application updated.')
-      navigate(`/applications/${id}`, { replace: true })
+      navigate(detailsPath, { replace: true })
     } catch (requestError) {
       if (requestError.response?.status === 401) logout()
       else setError(friendlyError(requestError))
@@ -74,7 +82,7 @@ export default function ApplicationDetailsPage() {
     setError('')
     try {
       await deleteApplication(id)
-      navigate('/applications', { replace: true })
+      navigate(listPath, { replace: true })
     } catch (requestError) {
       if (requestError.response?.status === 401) logout()
       else setError(friendlyError(requestError))
@@ -83,7 +91,7 @@ export default function ApplicationDetailsPage() {
   }
 
   return <main className="mx-auto max-w-5xl px-5 py-10 md:py-14">
-    <Link to="/applications" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Back to applications</Link>
+    <Link to={listPath} className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Back to applications</Link>
 
     {loading ? <p role="status" className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">Loading application...</p>
       : error && !application ? <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center"><p role="alert" className="text-slate-700">{error}</p><button onClick={loadApplication} className="mt-3 font-bold text-indigo-600">Try again</button></section>
@@ -95,7 +103,7 @@ export default function ApplicationDetailsPage() {
             <p className="mt-2 text-lg text-slate-600">{application.companyName}</p>
           </div>
           {!editing && <div className="flex gap-2">
-            <button onClick={() => { setEditing(true); setError(''); setNotice('') }} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100">Edit</button>
+            <button onClick={() => { setEditing(true); setError(''); setNotice(''); navigate(editPath, { replace: true }) }} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100">Edit</button>
             <button disabled={deleting} onClick={remove} className="rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-60">{deleting ? 'Deleting...' : 'Delete'}</button>
           </div>}
         </div>
@@ -105,7 +113,7 @@ export default function ApplicationDetailsPage() {
 
         {editing ? <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <h2 className="text-xl font-bold text-slate-900">Edit application</h2>
-          <ApplicationForm initialValues={application} onSubmit={save} onCancel={() => { setEditing(false); setError(''); navigate(`/applications/${id}`, { replace: true }) }} submitting={saving} submitLabel="Save changes" />
+          <ApplicationForm initialValues={application} onSubmit={save} onCancel={() => { setEditing(false); setError(''); navigate(detailsPath, { replace: true }) }} submitting={saving} submitLabel="Save changes" />
         </section> : <div className="mt-8 space-y-6">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <h2 className="text-xl font-bold text-slate-900">Job details</h2>

@@ -31,9 +31,10 @@ public class ApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<ApplicationResponse> list(Authentication authentication) {
+    public List<ApplicationResponse> list(Authentication authentication, ApplicationListCriteria criteria) {
         User owner = currentUser.requireUser(authentication);
-        return applications.findAllByUserIdOrderByCreatedAtDesc(owner.getId()).stream()
+        return applications.findAll(ApplicationSpecifications.forOwner(owner.getId(), criteria), criteria.sort().toSort())
+                .stream()
                 .map(ApplicationResponse::from).toList();
     }
 

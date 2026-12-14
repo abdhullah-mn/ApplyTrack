@@ -39,6 +39,21 @@ Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, 
 
 Applications require `companyName` and `jobTitle`; `status` defaults to `APPLIED`. Job URL, description, location, employment type, work arrangement, salary range, applied date, application deadline, and personal notes are optional. Valid statuses are `APPLIED`, `INTERVIEW`, `OFFER`, and `REJECTED`; employment types are `INTERNSHIP`, `FULL_TIME`, `PART_TIME`, `CONTRACT`, and `FREELANCE`; work arrangements are `REMOTE`, `HYBRID`, and `ON_SITE`. Dates use `YYYY-MM-DD`.
 
+`GET /api/applications` supports server-side search, filtering, and sorting while always restricting results to the signed-in user. All parameters are optional and can be combined:
+
+| Parameter | Accepted value |
+|---|---|
+| `search` | Case-insensitive company or job-title substring, up to 150 characters |
+| `status` | One of the status values above |
+| `employmentType` | One of the employment-type values above |
+| `workArrangement` | One of the work-arrangement values above |
+| `location` | Case-insensitive location substring, up to 150 characters |
+| `appliedFrom` | Inclusive `YYYY-MM-DD` lower bound |
+| `appliedTo` | Inclusive `YYYY-MM-DD` upper bound |
+| `sort` | `newest` (default), `oldest`, or `company` |
+
+For example: `GET /api/applications?search=engineer&status=INTERVIEW&workArrangement=REMOTE&sort=company`. The applications page keeps active filters in its URL, debounces search input, and provides distinct loading, error, no-data, and no-match states.
+
 `/api/health` remains public. The API allows the configured `FRONTEND_ORIGIN` (default `http://localhost:5173`).
 
 Run backend tests with `mvn clean test` from `backend/`. From `frontend/`, run component tests with `npm test` and create a production build with `npm run build`.
