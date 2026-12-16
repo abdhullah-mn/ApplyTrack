@@ -6,9 +6,9 @@ Read-only inspection was completed before this roadmap was approved. No source f
 
 - **Workspace:** Separate backend and frontend projects. The backend uses Spring Boot 4.1.2, Maven, Java target 21, and PostgreSQL 18. The frontend uses React 18, Vite 6, Tailwind 3, Axios, and React Router 6.
 - **Toolchain:** The project declares Java 21, but only JDK 24 is installed and active. System Maven is 3.9.11; the Maven wrapper points to 3.10.0. Node 24.11.0 and npm 11.6.1 are active; the README specifies Node 22. PostgreSQL command-line tools and Docker are available. The PostgreSQL service and pgAdmin installation were not confirmed.
-- **Implemented:** Spring health endpoint; Flyway migration for users; registration, login, BCrypt password hashing, JWT authentication, protected GET /api/users/me, validation, JSON security error responses, and a reusable current-user resolver. The React app has registration/login pages, an in-memory access token, a protected dashboard route, and profile display.
-- **Verification update:** All nine backend tests pass with system Maven 3.9.11 on JDK 24, using the in-memory H2 test database. Flyway V1 and V2 ran only against that temporary H2 database; PostgreSQL was not migrated. The frontend production build passed.
-- **Partial or unverified:** Java 21 and the Maven wrapper build remain unverified. The health endpoint returns a static UP and does not report database readiness. The dashboard is an account placeholder. There are no application, notes, or status-history features, no frontend test setup, and no GitHub Actions workflow.
+- **Implemented:** Spring health endpoint; Flyway migrations for users and detailed job applications; registration, login, BCrypt password hashing, JWT authentication, protected GET /api/users/me, validation, JSON security error responses, and a reusable current-user resolver. Application listing now supports owner-scoped server-side search, combined filters, inclusive applied-date ranges, and allow-listed sorting. The React app has URL-backed filters, debounced search, cancellation and stale-response protection, and detailed create/list/view/edit/delete flows.
+- **Verification update:** All 15 backend tests pass with the Maven wrapper on JDK 24, using the in-memory H2 test database. Flyway V1 through V3 ran against that temporary H2 database; PostgreSQL was not migrated. Eighteen frontend component tests and the frontend production build pass.
+- **Partial or unverified:** Java 21 runtime and PostgreSQL-backed verification remain outstanding. The health endpoint returns a static UP and does not report database readiness. The dashboard is an account placeholder, and application pagination is not implemented yet. Multi-entry notes and status history are not implemented, and there is no GitHub Actions workflow.
 - **Configuration:** application.properties imports local .env files, requires database password and JWT secret values, enables Flyway, and sets Hibernate to validate the schema. A local backend/.env exists and is Git-ignored; its contents were not read.
 - **Git state at initial inspection:** main tracked origin/main, with staged changes across 23 tracked paths. backend/pom.xml and the test properties file also had unstaged edits. The initial AuthService.java trailing whitespace was corrected during authentication hardening. Preserve all original staged work.
 - **Implementation changes so far:** docs/PROJECT_PLAN.md and auth/CurrentUserService.java are new. AuthController.java, AuthService.java, SecurityConfiguration.java, and BackendApplicationTests.java have further working-tree edits alongside the pre-existing staged changes.
@@ -48,11 +48,12 @@ The workspace already has JWT authentication. Phase 3 authentication hardening a
 - [x] Add the application table, entity, status enum, DTOs, repository, and service.
 - [x] Add authenticated CRUD endpoints and ownership checks.
 - [x] Build the protected applications list and create/edit/delete flows.
+- [x] Add optional job details, dates, employment/work enums, salary text, personal notes, and a dedicated details page.
 - **Files:** Add feature-based backend files under backend/src/main/java/com/applytrack/backend/application/, a versioned migration under backend/src/main/resources/db/migration/, and frontend application pages/components/API calls under frontend/src/.
-- **Database:** Add applications with a user foreign key, company, job title, status, and timestamps. Add constraints and indexes needed for user ownership and listing. Do not add unrelated fields without a requirement.
-- **API and UI:** Add GET /api/applications; POST /api/applications; GET /api/applications/{id}; PUT /api/applications/{id}; and DELETE /api/applications/{id}. Search, filters, pagination, and sorting are deferred to Phase 4. Build an applications list and validated create/edit form with loading, empty, and error states.
+- **Database:** Applications include a user foreign key, company, job title, status, timestamps, and nullable detailed job fields. V3 adds the optional columns and enum check constraints without rewriting existing records.
+- **API and UI:** Add GET /api/applications; POST /api/applications; GET /api/applications/{id}; PUT /api/applications/{id}; and DELETE /api/applications/{id}. The list endpoint now supports search, combined filters, and sorting; pagination remains in Phase 4. Build an applications list and validated create/edit form with loading, empty, and error states.
 - **Concepts and security:** JPA relationships, DTO mapping, Bean Validation, repository query scoping, pageable queries, and HTTP status codes. Every operation must scope lookup by the authenticated user; inaccessible records should not disclose another user’s data.
-- **Verification and done criteria:** Backend MockMvc tests cover validation, CRUD, authentication, and two-user isolation. Flyway migrations and Hibernate schema validation pass on in-memory H2. The frontend production build passes. PostgreSQL-backed integration verification remains for CI.
+- **Verification and done criteria:** Backend MockMvc tests cover detailed-field validation, CRUD, authentication, and two-user isolation. Flyway migrations and Hibernate schema validation pass on in-memory H2. Frontend component tests and the production build pass. PostgreSQL-backed integration verification remains for CI.
 - **Suggested commits:** feat: add user-owned application CRUD; feat: build applications workspace
 - **Risks:** PostgreSQL-specific integration behavior still needs CI verification; the current tests use H2.
 
@@ -73,13 +74,15 @@ The workspace already has JWT authentication. Phase 3 authentication hardening a
 
 ### Phase 4 — Dashboard and Search
 
-**Status:** Pending. **Depends on:** Phases 2 and 3. **Effort:** 10–14 hours.
+**Status:** In progress. **Depends on:** Phases 2 and 3. **Effort:** 10–14 hours.
 
-- [ ] Implement user-scoped aggregate queries and list filters.
-- [ ] Build dashboard statistics, recent applications, and search controls.
+- [x] Implement owner-scoped application search, combined list filters, applied-date ranges, and allow-listed sorting with JPA Specifications.
+- [x] Build responsive URL-backed search/filter controls with debouncing, request cancellation, stale-response protection, clear filters, and distinct result states.
+- [ ] Add server-side pagination to the application list.
+- [ ] Build dashboard statistics and recent applications.
 - **Files:** Extend application repositories/services/controllers; add dashboard API code under a backend dashboard feature package; replace the placeholder dashboard and extend application list components.
 - **Database:** No new tables expected. Add or adjust indexes through Flyway only if query behavior warrants them.
-- **API and UI:** Add GET /api/dashboard for status counts and recent applications. Extend GET /api/applications with case-insensitive company/title search, status filtering, pagination, and allow-listed sorting. Build summary cards, recent-application list, search/filter controls, and pagination.
+- **API and UI:** Add GET /api/dashboard for status counts and recent applications. GET /api/applications now has case-insensitive company/title search; status, employment type, work arrangement, location, and applied-date filters; and allow-listed sorting. Its array response remains backward compatible so pagination can be designed as a separate contract change. Build summary cards, a recent-application list, and pagination next.
 - **Concepts and security:** Aggregate queries, pagination, sorting allow-lists, empty states, and per-user query scoping.
 - **Verification and done criteria:** Test counts, recent ordering, search, filters, pagination, sorting, empty accounts, and cross-user isolation. The dashboard and list must show only the signed-in user’s data.
 - **Suggested commit:** feat: add dashboard analytics and application search
@@ -89,10 +92,10 @@ The workspace already has JWT authentication. Phase 3 authentication hardening a
 
 **Status:** Pending. **Depends on:** Phases 2 and 3. **Effort:** 10–14 hours.
 
-- [ ] Add note and status-history migrations and backend operations.
-- [ ] Build application details, notes editor, and status timeline.
+- [ ] Add multi-entry note and status-history migrations and backend operations.
+- [ ] Extend the existing application details page with a note journal and status timeline.
 - **Files:** Add backend note/history feature files and a new Flyway migration; add application detail, note, and timeline components under frontend/src/.
-- **Database:** Add application_notes and application_status_history, linked to applications. Record the initial APPLIED status at creation and a history row for each actual status change. Save status and history changes in one transaction. Deleting an application cascades its notes and history.
+- **Database:** Add application_notes and application_status_history, linked to applications. Treat the current `personal_notes` column as the application's single private memo unless a later migration explicitly moves it into the journal. Record the initial APPLIED status at creation and a history row for each actual status change. Save status and history changes in one transaction. Deleting an application cascades its notes and history.
 - **API and UI:** Add GET/POST /api/applications/{id}/notes, PUT/DELETE /api/applications/{id}/notes/{noteId}, PATCH /api/applications/{id}/status, and GET /api/applications/{id}/history. Build a details page with editable notes and a chronological timeline.
 - **Concepts and security:** Transactions, child relationships, cascade behavior, status transitions, and nested-resource authorization. Verify both the application and child record belong to the authenticated user.
 - **Verification and done criteria:** Test note creation/edit/delete, history ordering, unchanged-status behavior, transaction rollback, and access isolation. Status and history never disagree after a failed update.
@@ -120,12 +123,12 @@ Recommended execution sequence:
 1. [ ] Phase 1: confirm Java 21/Maven wrapper and local PostgreSQL configuration (backend tests and frontend build already passed on the available toolchain).
 2. [x] Phase 3: verify and harden the existing authentication before adding protected user data.
 3. [x] Phase 2: implement user-owned CRUD behind JWT.
-4. [ ] Phase 4: dashboard and search.
+4. [ ] Phase 4: search and filters complete; dashboard and pagination remain.
 5. [ ] Phase 5: notes and history.
 6. [ ] Phase 6: profile, documentation, CI, and deployment preparation.
 
-Backend verification should combine service unit tests, MockMvc API tests, security/ownership cases, and PostgreSQL-backed migration/integration checks in CI. Frontend verification should use Vitest and React Testing Library for auth, forms, filters, loading/error states, and protected routes; CI should also run the production build. The existing Spring tests are present but unexecuted, and there is no frontend test setup yet.
+Backend verification combines MockMvc API tests, security/ownership cases, and H2 migration checks; PostgreSQL-backed migration/integration checks remain for CI. Frontend verification now uses Vitest and React Testing Library for the detailed application form and view/edit/error flows; future auth, filter, and protected-route coverage should use the same setup. CI should run both suites and the production build.
 
 ## Recommended next task
 
-Application CRUD is complete and verified against H2. Remaining Phase 1 checks include the Java 21 runtime, Maven wrapper, and PostgreSQL-specific verification; installing JDK 21 still requires separate approval. The next feature phases are dashboard/search and then notes/status history.
+Detailed application CRUD plus server-side search, filtering, and sorting are complete and verified against H2, with frontend component tests and a production build. Remaining Phase 1 checks include the Java 21 runtime and PostgreSQL-specific verification. The next Phase 4 work is pagination and dashboard analytics, followed by multi-entry notes/status history.

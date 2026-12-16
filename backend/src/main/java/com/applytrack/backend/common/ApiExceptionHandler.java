@@ -7,6 +7,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -17,6 +19,16 @@ public class ApiExceptionHandler {
         var errors = ex.getBindingResult().getFieldErrors().stream().collect(Collectors.toMap(
             error -> error.getField(), error -> error.getDefaultMessage(), (first, next) -> first));
         return ResponseEntity.badRequest().body(Map.of("status", 400, "error", "Validation failed", "fieldErrors", errors));
+    }
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    ResponseEntity<Map<String, Object>> queryValidation(HandlerMethodValidationException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400, "error", "Invalid query parameters"));
+    }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Map<String, Object>> queryType(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400, "error", "Invalid value for query parameter: " + ex.getName()));
     }
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, Object>> status(ResponseStatusException ex) {

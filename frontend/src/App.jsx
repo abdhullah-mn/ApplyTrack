@@ -4,6 +4,7 @@ import apiClient from './api/client'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import ApplicationsPage from './components/ApplicationsPage'
+import ApplicationDetailsPage from './components/ApplicationDetailsPage'
 
 function Brand() {
   return <Link to="/" className="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900"><span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-sm text-white">A</span>ApplyTrack</Link>
@@ -60,5 +61,5 @@ function Dashboard() {
 }
 function NotFound() { return <main className="mx-auto max-w-6xl px-5 py-20"><h1 className="text-3xl font-bold">Page not found</h1><Link className="mt-4 inline-block text-indigo-600" to="/">Return home</Link></main> }
 export default function App() {
-  return <AuthProvider><Routes><Route element={<Shell/>}><Route path="/" element={<Navigate to="/login" replace/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route element={<ProtectedRoute/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/applications" element={<ApplicationsPage/>}/></Route><Route path="*" element={<NotFound/>}/></Route></Routes></AuthProvider>
+  return <AuthProvider><Routes><Route element={<Shell/>}><Route path="/" element={<Navigate to="/login" replace/>}/><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route element={<ProtectedRoute/>}><Route path="/dashboard" element={<Dashboard/>}/><Route path="/applications" element={<ApplicationsPage/>}/><Route path="/applications/:id" element={<ApplicationDetailsPage/>}/></Route><Route path="*" element={<NotFound/>}/></Route></Routes></AuthProvider>
 }

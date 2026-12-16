@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.nullValue;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -106,6 +107,8 @@ class BackendApplicationTests {
 				.header("Authorization", "Bearer " + ownerToken).contentType("application/json").content(createBody))
 			.andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("APPLIED"))
 			.andExpect(jsonPath("$.companyName").value("Acme")).andExpect(jsonPath("$.createdAt").exists())
+			.andExpect(jsonPath("$.jobUrl").value(nullValue()))
+			.andExpect(jsonPath("$.personalNotes").value(nullValue()))
 			.andReturn().getResponse().getContentAsString();
 		Number idValue = com.jayway.jsonpath.JsonPath.read(created, "$.id");
 		long id = idValue.longValue();
@@ -141,6 +144,75 @@ class BackendApplicationTests {
 			.andExpect(status().isNotFound());
 	}
 
+	@Test void applicationDetailsCanBeCreatedUpdatedAndCleared() throws Exception {
+		String token = registerAndGetToken("details-" + UUID.randomUUID() + "@example.com");
+		String createBody = """
+				{
+				  "companyName": " Acme ",
+				  "jobTitle": " Platform Engineer ",
+				  "status": "INTERVIEW",
+				  "jobUrl": " https://example.com/jobs/123 ",
+				  "jobDescription": " Build services.\\nWork with the team. ",
+				  "location": " Colombo, Sri Lanka ",
+				  "employmentType": "FULL_TIME",
+				  "workArrangement": "HYBRID",
+				  "salaryRange": " LKR 250,000-350,000 per month ",
+				  "appliedDate": "2026-12-14",
+				  "applicationDeadline": "2026-12-01",
+				  "personalNotes": " Referred by a colleague. "
+				}
+				""";
+
+		String created = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
+				.header("Authorization", "Bearer " + token).contentType("application/json").content(createBody))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.companyName").value("Acme"))
+			.andExpect(jsonPath("$.jobTitle").value("Platform Engineer"))
+			.andExpect(jsonPath("$.jobUrl").value("https://example.com/jobs/123"))
+			.andExpect(jsonPath("$.jobDescription").value("Build services.\nWork with the team."))
+			.andExpect(jsonPath("$.location").value("Colombo, Sri Lanka"))
+			.andExpect(jsonPath("$.employmentType").value("FULL_TIME"))
+			.andExpect(jsonPath("$.workArrangement").value("HYBRID"))
+			.andExpect(jsonPath("$.salaryRange").value("LKR 250,000-350,000 per month"))
+			.andExpect(jsonPath("$.appliedDate").value("2026-12-14"))
+			.andExpect(jsonPath("$.applicationDeadline").value("2026-12-01"))
+			.andExpect(jsonPath("$.personalNotes").value("Referred by a colleague."))
+			.andReturn().getResponse().getContentAsString();
+		long id = ((Number) com.jayway.jsonpath.JsonPath.read(created, "$.id")).longValue();
+
+		mockMvc.perform(get("/api/applications/" + id).header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.employmentType").value("FULL_TIME"));
+		mockMvc.perform(get("/api/applications").header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk()).andExpect(jsonPath("$[0].workArrangement").value("HYBRID"));
+
+		String clearBody = """
+				{
+				  "companyName": "Acme Labs",
+				  "jobTitle": "Senior Platform Engineer",
+				  "status": "OFFER",
+				  "jobUrl": "   ",
+				  "jobDescription": null,
+				  "location": "   ",
+				  "employmentType": null,
+				  "workArrangement": null,
+				  "salaryRange": null,
+				  "appliedDate": null,
+				  "applicationDeadline": null,
+				  "personalNotes": ""
+				}
+				""";
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/applications/" + id)
+				.header("Authorization", "Bearer " + token).contentType("application/json").content(clearBody))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.companyName").value("Acme Labs"))
+			.andExpect(jsonPath("$.status").value("OFFER"))
+			.andExpect(jsonPath("$.jobUrl").value(nullValue()))
+			.andExpect(jsonPath("$.location").value(nullValue()))
+			.andExpect(jsonPath("$.employmentType").value(nullValue()))
+			.andExpect(jsonPath("$.applicationDeadline").value(nullValue()))
+			.andExpect(jsonPath("$.personalNotes").value(nullValue()));
+	}
+
 	@Test void applicationRequestsValidateFieldsAndStatus() throws Exception {
 		String token = registerAndGetToken("validation-" + UUID.randomUUID() + "@example.com");
 		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
@@ -151,6 +223,27 @@ class BackendApplicationTests {
 				.header("Authorization", "Bearer " + token).contentType("application/json")
 				.content("{\"companyName\":\"Acme\",\"jobTitle\":\"Engineer\",\"status\":\"PENDING\"}"))
 			.andExpect(status().isBadRequest());
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
+				.header("Authorization", "Bearer " + token).contentType("application/json")
+				.content("{\"companyName\":\"Acme\",\"jobTitle\":\"Engineer\",\"jobUrl\":\"ftp://example.com/job\"}"))
+			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.jobUrl").exists());
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
+				.header("Authorization", "Bearer " + token).contentType("application/json")
+				.content("{\"companyName\":\"Acme\",\"jobTitle\":\"Engineer\",\"employmentType\":\"TEMPORARY\"}"))
+			.andExpect(status().isBadRequest());
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
+				.header("Authorization", "Bearer " + token).contentType("application/json")
+				.content("{\"companyName\":\"Acme\",\"jobTitle\":\"Engineer\",\"workArrangement\":\"OFFICE\"}"))
+			.andExpect(status().isBadRequest());
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
+				.header("Authorization", "Bearer " + token).contentType("application/json")
+				.content("{\"companyName\":\"Acme\",\"jobTitle\":\"Engineer\",\"appliedDate\":\"2026-02-30\"}"))
+			.andExpect(status().isBadRequest());
+		String longLocation = "a".repeat(151);
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/applications")
+				.header("Authorization", "Bearer " + token).contentType("application/json")
+				.content("{\"companyName\":\"Acme\",\"jobTitle\":\"Engineer\",\"location\":\"" + longLocation + "\"}"))
+			.andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.location").exists());
 	}
 
 	@Test void applicationEndpointsRequireAuthentication() throws Exception {
